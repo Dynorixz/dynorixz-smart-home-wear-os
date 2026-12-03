@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MeetingRoom
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -48,6 +49,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
@@ -92,6 +94,7 @@ internal fun GalleryHomeScreen(
     onScenario: (Scenario) -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val context = LocalContext.current
     val home = state.home
     val favoriteOrder = remember(state.favorites) {
         state.favorites.filter { it.kind == FavoriteKind.DEVICE }.map { it.id }
@@ -145,6 +148,19 @@ internal fun GalleryHomeScreen(
                         }
                         IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.Rounded.Settings, "Настройки", Modifier.size(19.dp))
+                        }
+                    }
+                }
+                item(key = "gallery-alice") {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(19.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF382153), Color(0xFF25203F))))
+                        .clickable(role = Role.Button) { com.dynorixz.smarthome.alice.AliceActivity.open(context, listen = true) }
+                        .padding(horizontal = 15.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Mic, "Говорить с Алисой", Modifier.size(23.dp), tint = Color(0xFFC5AEFF))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("Алиса", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Управление голосом", color = Color(0xFFB6A4CE), fontSize = 10.sp)
                         }
                     }
                 }

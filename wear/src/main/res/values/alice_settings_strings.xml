@@ -1,0 +1,5 @@
+<resources>
+    <string name="home_launcher_name">Умный дом</string>
+    <string name="alice_launcher_name">Алиса</string>
+    <string name="alice_settings_name">Алиса · настройки Home</string>
+</resources>

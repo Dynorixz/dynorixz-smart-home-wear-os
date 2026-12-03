@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -28,6 +29,7 @@ import com.dynorixz.smarthome.domain.SmartHome
 @Composable
 fun SettingsScreen(nav: NavHostController, viewModel: SettingsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     Box(Modifier.fillMaxSize()) {
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -36,6 +38,9 @@ fun SettingsScreen(nav: NavHostController, viewModel: SettingsViewModel) {
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 34.dp, bottom = 28.dp),
         ) {
             item { Text("Настройки", style = MaterialTheme.typography.titleMedium) }
+            item { SettingButton("Алиса и значки", "Помощник · видимость приложений") {
+                com.dynorixz.smarthome.alice.AliceSettingsActivity.open(context)
+            } }
             item { Text("Интерфейс", style = MaterialTheme.typography.titleSmall) }
             item {
                 SettingButton("Цвета системы", if (state.settings.dynamicColor) "Включено" else "Фирменные") {

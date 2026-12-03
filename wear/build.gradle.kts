@@ -33,8 +33,8 @@ android {
         applicationId = "com.dynorixz.smarthome"
         minSdk = 30
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.8.0"
+        versionCode = 12
+        versionName = "1.10.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "YANDEX_CLIENT_ID", "\"$yandexClientId\"")
         buildConfigField("String", "OAUTH_REDIRECT_URI", "\"dynorixzsmarthome://oauth/callback\"")
@@ -116,6 +116,8 @@ dependencies {
     implementation(libs.androidx.watchface.complication.ktx)
     implementation(libs.androidx.wear.remote)
     implementation(libs.androidx.wear.phone)
+    implementation("androidx.wear:wear-input:1.2.0")
+    implementation("org.jsoup:jsoup:1.24.1")
     implementation(libs.play.services.wearable)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

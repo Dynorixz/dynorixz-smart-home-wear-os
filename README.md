@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Wear_OS-3%2B-8BCDBB?style=flat-square" alt="Wear OS 3 и новее">
   <img src="https://img.shields.io/badge/интерфейс-русский-FFCF88?style=flat-square" alt="Интерфейс на русском языке">
   <img src="https://img.shields.io/badge/телефонный_Home-не_требуется-8BCDBB?style=flat-square" alt="Home на телефоне не требуется">
+  <a href="https://t.me/DynorixzStudio"><img src="docs/images/telegram-channel.svg" alt="Подписаться на канал Dx Studio в Telegram"></a>
 </p>
 
 <p align="center">
@@ -19,6 +20,11 @@
   &nbsp; · &nbsp; <a href="docs/installation.md">Установить и войти</a>
   &nbsp; · &nbsp; <a href="docs/screenshots.md">Все скриншоты</a>
   &nbsp; · &nbsp; <a href="CHANGELOG.md">История изменений</a>
+</p>
+
+<p align="center">
+  💙 Нравится Home? <strong><a href="https://t.me/DynorixzStudio">Подпишитесь на канал Dx Studio в Telegram</a></strong> — разработчику будет приятно!<br>
+  Там я рассказываю про обновления Home и делюсь инструкциями для Wear OS.
 </p>
 
 > Независимый клиент для Wear OS, не официальный продукт Яндекса. Устройства и доступные функции загружаются из вашего аккаунта через публичный API Яндекса.
@@ -122,3 +128,7 @@
 Для релиза 1.8.0 пройдены **143 автоматических теста**, статический анализ завершён без ошибок. Release APK с R8 проверен на Samsung Galaxy Watch: вход сохранился, плитки отображаются и открывают свои настройки. Дополнительные проверки включают круглый экран 192 dp и экран 227 dp с увеличенным шрифтом.
 
 Нашли проблему? [Создайте issue](https://github.com/Dynorixz/dynorixz-smart-home-wear-os/issues/new), укажите модель часов, версию Wear OS, версию Home и шаги воспроизведения. Не прикладывайте токены, пароли и приватные ключи.
+
+---
+
+💙 Спасибо, что пользуетесь Home! [Подпишитесь на @DynorixzStudio](https://t.me/DynorixzStudio), чтобы не пропустить следующий релиз.

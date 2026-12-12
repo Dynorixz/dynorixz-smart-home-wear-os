@@ -2,6 +2,8 @@
 
 [← Главная](../README.md) · [Скачать релиз 1.8.0](https://github.com/Dynorixz/dynorixz-smart-home-wear-os/releases/tag/v1.8.0) · [Настройка плиток](tiles-1.8.0.md)
 
+> 💙 [Подпишитесь на канал Dx Studio в Telegram](https://t.me/DynorixzStudio) — разработчику будет приятно! В канале я публикую обновления и инструкции для часов.
+
 ## Какой файл скачать
 
 | Файл | Куда устанавливать | Когда нужен |

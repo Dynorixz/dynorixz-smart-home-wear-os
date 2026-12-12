@@ -29,3 +29,7 @@
 Снимки в `docs/screenshots/tile-*.png` получены нативным AndroidX Tile Renderer через Robolectric на тестовых данных. Проверяются круглый экран 192 dp, экран 227 dp с масштабом шрифта 1,3, пустой выбор, выход из аккаунта, кэш, адреса переходов и минимальный размер кнопок 44 dp. Дополнительно проверяются порядок и независимость настройки плиток, обновление датчиков и сохранение настоящих ошибок.
 
 Системные плитки используют AndroidX ProtoLayout и Material3TileService. Документация: [Tiles](https://developer.android.com/training/wearables/tiles), [проверка плиток](https://developer.android.com/training/wearables/tiles/debug).
+
+---
+
+💙 Инструкция пригодилась? [Подпишитесь на Dx Studio в Telegram](https://t.me/DynorixzStudio) — разработчику будет приятно!

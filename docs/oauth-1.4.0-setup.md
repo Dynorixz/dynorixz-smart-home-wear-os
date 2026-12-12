@@ -52,3 +52,7 @@ Client ID остаётся `3701c105243844eea0598102c2b09a84` (WearHome). Соз
 - [Wear OS: OAuth, RemoteAuthClient и системный redirect](https://developer.android.com/training/wearables/apps/auth-wear).
 - [Яндекс: платформы, Redirect URI и SHA256 Fingerprints](https://yandex.ru/dev/id/doc/ru/register-auth).
 - [Яндекс: Authorization Code и PKCE](https://yandex.ru/dev/id/doc/ru/codes/code-url).
+
+---
+
+💙 Инструкция пригодилась? [Подпишитесь на Dx Studio в Telegram](https://t.me/DynorixzStudio) — разработчику будет приятно!

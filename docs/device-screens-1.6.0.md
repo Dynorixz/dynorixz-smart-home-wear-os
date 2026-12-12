@@ -9,3 +9,7 @@
 Названия событий и единицы сверены с официальными описаниями Яндекса: [event](https://yandex.ru/dev/dialogs/smart-home/doc/ru/concepts/event-instance), [float](https://yandex.ru/dev/dialogs/smart-home/doc/ru/concepts/float-instance). Для часов при прокрутке используется штатный [scrollAway Wear Material 3](https://developer.android.com/reference/kotlin/androidx/wear/compose/material3/scrollAway.modifier).
 
 В тестовых изображениях используются демонстрационные данные; в приложении источник данных остаётся реальным API Яндекса. Проверяются маленький и большой круглый экран, светлая тема, увеличение шрифта, локализация показаний, неизвестные значения, точность команд и независимое нажатие кнопки питания.
+
+---
+
+💙 Инструкция пригодилась? [Подпишитесь на Dx Studio в Telegram](https://t.me/DynorixzStudio) — разработчику будет приятно!

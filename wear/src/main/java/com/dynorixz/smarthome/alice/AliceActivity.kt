@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import com.dynorixz.smarthome.data.local.ThemePreference
 import com.dynorixz.smarthome.ui.DynorixzTheme
 import dagger.hilt.android.AndroidEntryPoint
+import com.dynorixz.smarthome.alice.activation.ActivationRuntime
 
 @AndroidEntryPoint
 class AliceActivity : ComponentActivity() {
@@ -32,7 +33,7 @@ class AliceActivity : ComponentActivity() {
     private var permissionTicket: Long? = null
     private val model: AliceViewModel by viewModels()
     private val microphonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (it) model.microphone() else model.permissionDenied()
+        if (it) microphone() else model.permissionDenied()
     }
     private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val ticket = permissionTicket
@@ -47,6 +48,8 @@ class AliceActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Assistant-session launch alone does not wake a sleeping display. Secure keyguard stays intact.
+        setTurnScreenOn(shouldListen(intent))
         permissionTicket = savedInstanceState?.getLong(CONTACTS_TICKET, -1L)?.takeIf { it >= 0L }
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
@@ -82,17 +85,19 @@ class AliceActivity : ComponentActivity() {
                 }
             }
         }
-        if (savedInstanceState == null && (intent.getBooleanExtra(AUTO_LISTEN, false) || intent.action == Intent.ACTION_ASSIST)) {
+        if (savedInstanceState == null && shouldListen(intent)) {
             window.decorView.post { microphone() }
         }
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(AUTO_LISTEN, false) || intent.action == Intent.ACTION_ASSIST) microphone()
+        setTurnScreenOn(shouldListen(intent))
+        if (shouldListen(intent)) microphone()
     }
     override fun onStop() {
         if (!isChangingConfigurations) model.onBackground(keepPermission = permissionTicket != null)
+        if (!isChangingConfigurations) ActivationRuntime.setConversationActive(model, false)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         holdWifi(false)
         super.onStop()
@@ -101,7 +106,11 @@ class AliceActivity : ComponentActivity() {
         permissionTicket?.let { outState.putLong(CONTACTS_TICKET, it) }
         super.onSaveInstanceState(outState)
     }
-    override fun onStart() { super.onStart(); model.onForeground() }
+    override fun onStart() {
+        super.onStart()
+        ActivationRuntime.setConversationActive(model, true)
+        model.onForeground()
+    }
     @Suppress("DEPRECATION")
     private fun holdWifi(active: Boolean) {
         runCatching {
@@ -115,7 +124,13 @@ class AliceActivity : ComponentActivity() {
         }
     }
     private fun microphone() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.microphone()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            if (model.state.value.phase == AlicePhase.LISTENING) { model.microphone(); return }
+            lifecycleScope.launch {
+                if (ActivationRuntime.awaitMicrophoneAvailable() && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) model.microphone()
+                else android.widget.Toast.makeText(this@AliceActivity, "Микрофон занят. Повторите ещё раз.", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
     }
     private fun requestText() {
@@ -146,6 +161,8 @@ class AliceActivity : ComponentActivity() {
         } catch (error: Exception) { model.linkFinished(effect.ticket, false, true) }
     }
     companion object {
+        private fun shouldListen(intent: Intent) = intent.getBooleanExtra(AUTO_LISTEN, false) ||
+            intent.action == Intent.ACTION_ASSIST || intent.action == Intent.ACTION_VOICE_COMMAND
         private const val AUTO_LISTEN = "alice_auto_listen"
         private const val INPUT_KEY = "alice_query"
         private const val CONTACTS_TICKET = "alice_contacts_ticket"

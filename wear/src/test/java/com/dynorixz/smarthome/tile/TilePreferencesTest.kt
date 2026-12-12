@@ -14,6 +14,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class TilePreferencesTest {
+    @Test fun tvTileClickIsConsumedOnceEvenAfterRecreatingTheService() {
+        val context = RuntimeEnvironment.getApplication()
+        val ticket = assertNotNull(TvTileTickets(context).issue("tv"))
+        assertEquals(ticket, TvTileTickets(context).issue("tv"))
+        val click = "tv:$ticket:LOUDER"
+        assertEquals("tv" to TvTileCommand.LOUDER, TvTileTickets(context).consume(click))
+        assertNull(TvTileTickets(context).consume(click))
+        assertNotEquals(ticket, TvTileTickets(context).issue("tv"))
+    }
     @Test fun selectionsPreserveOrderAndRemainIndependent() = runTest {
         val prefs = UserPreferences(RuntimeEnvironment.getApplication())
         val home = listOf(FavoriteRef(FavoriteKind.SCENARIO, "z"), FavoriteRef(FavoriteKind.DEVICE, "a"))

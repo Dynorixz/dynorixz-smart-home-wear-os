@@ -34,7 +34,7 @@ import com.dynorixz.smarthome.ui.DynorixzTheme
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
-fun AuthScreen(viewModel: AuthViewModel) {
+fun AuthScreen(viewModel: AuthViewModel, onDemo: (() -> Unit)? = null) {
     val context = LocalContext.current
     val view = LocalView.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,6 +99,15 @@ fun AuthScreen(viewModel: AuthViewModel) {
                         modifier = Modifier.clickable(enabled = !state.loading) {
                             viewModel.login(onPhone = false)
                         },
+                    )
+                }
+                if (!state.loading && onDemo != null) item {
+                    Button(
+                        onClick = onDemo,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Демоквартира") },
+                        secondaryLabel = { Text("Попробовать без входа") },
+                        colors = androidx.wear.compose.material3.ButtonDefaults.filledTonalButtonColors(),
                     )
                 }
                 if (state.loading) {

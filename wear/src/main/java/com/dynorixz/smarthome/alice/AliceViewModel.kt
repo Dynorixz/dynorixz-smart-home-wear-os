@@ -90,7 +90,7 @@ internal class AliceViewModel @Inject constructor(
         cancel()
         pending = null
         mutableState.value = AliceState(phase = AlicePhase.LISTENING)
-        try { recorder.start() } catch (error: Exception) {
+        try { recorder.start(notifyReady = true) } catch (error: Exception) {
             mutableState.value = AliceState(phase = AlicePhase.ERROR, answer = "Не удалось включить микрофон. Проверьте разрешение Home.")
             return
         }
@@ -102,7 +102,8 @@ internal class AliceViewModel @Inject constructor(
                 delay(100)
                 val amplitude = recorder.amplitude()
                 val now = SystemClock.elapsedRealtime()
-                if (amplitude > 600) { speech = true; lastVoice = now }
+                // Ignore the brief readiness vibration when detecting the start of speech.
+                if (amplitude > 600 && now - start >= 200) { speech = true; lastVoice = now }
                 mutableState.update { it.copy(level = kotlin.math.sqrt(amplitude / 32767f).coerceIn(0f, 1f)) }
                 if ((speech && now - lastVoice > 1300 && now - start > 1800) || now - start > 20_000) {
                     finishListening(); return@launch
@@ -384,5 +385,8 @@ internal class AliceViewModel @Inject constructor(
     }
     fun onForeground() { foreground = true; homeLoginNotice.reconcile(tokens.tokenState.value) }
     fun onBackground(keepPermission: Boolean = false) { foreground = false; if (!keepPermission) cancel() }
-    override fun onCleared() { recorder.cancel(); speaker.stop() }
+    override fun onCleared() {
+        recorder.cancel(); speaker.stop()
+        com.dynorixz.smarthome.alice.activation.ActivationRuntime.setConversationActive(this, false)
+    }
 }

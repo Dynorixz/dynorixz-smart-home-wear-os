@@ -156,6 +156,7 @@ class TileActionActivity : ComponentActivity() {
         TileService.getUpdater(this).requestUpdate(SmartHomeTileService::class.java)
         TileService.getUpdater(this).requestUpdate(LightsTileService::class.java)
         TileService.getUpdater(this).requestUpdate(SensorsTileService::class.java)
+        TileService.getUpdater(this).requestUpdate(TvRemoteTileService::class.java)
         listOf(SmartHomeComplicationService::class.java, HomeStatusComplicationService::class.java).forEach { service ->
             ComplicationDataSourceUpdateRequester.create(this, ComponentName(this, service)).requestUpdateAll()
         }

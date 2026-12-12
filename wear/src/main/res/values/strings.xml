@@ -6,6 +6,8 @@
     <string name="tile_description">Быстрые действия Яндекс Умного дома</string>
     <string name="lights_tile_name">Свет</string>
     <string name="lights_tile_description">Быстрое управление световыми приборами</string>
+    <string name="tv_tile_name">ТВ-пульт</string>
+    <string name="tv_tile_description">Громкость, звук и питание телевизора прямо с плитки</string>
     <string name="complication_name">Действие дома</string>
     <string name="status_complication_name">Статус дома</string>
 </resources>

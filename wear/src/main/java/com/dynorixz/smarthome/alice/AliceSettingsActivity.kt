@@ -44,6 +44,7 @@ import com.dynorixz.smarthome.data.local.SecureTokenStore
 import com.dynorixz.smarthome.data.local.TokenState
 import com.dynorixz.smarthome.ui.DynorixzTheme
 import com.dynorixz.smarthome.MainActivity
+import com.dynorixz.smarthome.alice.activation.ActivationRuntime
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.UUID
 import javax.inject.Inject
@@ -79,12 +80,17 @@ class AliceSettingsActivity : ComponentActivity() {
             }
             DynorixzTheme(false, ThemePreference.DARK) {
                 AliceSettingsScreen(icons, assistant, microphone, contacts, voiceBusy, message,
-                    onIcon = ::setIcon, onRole = ::chooseAssistant, onVoice = ::checkVoice,
+                    onIcon = ::setIcon, onRole = { AliceActivationActivity.open(this) }, onVoice = ::checkVoice,
                     onPermissions = ::openPermissions, onRestore = ::restoreIcons,
                     onOpen = { AliceActivity.open(this) }, homeConnection = connection,
                     onHome = ::openHome)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ActivationRuntime.setConversationActive(this, true)
     }
 
     override fun onResume() { super.onResume(); refresh() }
@@ -106,16 +112,6 @@ class AliceSettingsActivity : ComponentActivity() {
         runCatching { icons = visibility.restore() }
             .onSuccess { message = "Оба значка включены." }
             .onFailure { message = "Не удалось вернуть значки. Попробуйте ещё раз."; refresh() }
-    }
-
-    private fun chooseAssistant() {
-        val roles = getSystemService(RoleManager::class.java)
-        val request = if (roles?.isRoleAvailable(RoleManager.ROLE_ASSISTANT) == true)
-            roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT) else Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
-        runCatching { startActivity(request) }.onFailure {
-            runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                .onFailure { message = "Откройте системные настройки и выберите Home помощником." }
-        }
     }
 
     private fun openPermissions() {
@@ -173,6 +169,7 @@ class AliceSettingsActivity : ComponentActivity() {
 
     override fun onStop() {
         voiceWork?.cancel(); speaker.stop(); updateVoiceBusy(false)
+        ActivationRuntime.setConversationActive(this, false)
         super.onStop()
     }
 
@@ -231,7 +228,7 @@ internal fun AliceSettingsScreen(
             }
             if (!icons.home || !icons.alice) item { SettingsChip("Вернуть оба значка", "Показать Home и Алису", onClick = onRestore) }
             item { SettingsCaption("ГОЛОСОВОЙ ПОМОЩНИК") }
-            item { SettingsChip("Кнопка часов", if (assistant) "Home выбран помощником" else "Выбрать Home вместо Gemini", onClick = onRole) }
+            item { SettingsChip("Запуск Алисы", if (assistant) "Помощник выбран · жест и слово" else "Кнопка, жест и слово «Алиса»", onClick = onRole) }
             item { SettingsChip(if (voiceBusy) "Остановить проверку" else "Проверить голос", if (voiceBusy) "Алиса отвечает" else "Послушать Алису на часах", onClick = onVoice) }
             item { SettingsChip("Разрешения", "Микрофон: ${if (microphone) "есть" else "нет"} · контакты: ${if (contacts) "есть" else "нет"}", onClick = onPermissions) }
             item { SettingsCaption("КАК ПОПРОСИТЬ") }

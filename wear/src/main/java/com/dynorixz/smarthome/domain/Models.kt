@@ -164,6 +164,7 @@ data class CapabilityAction(
     val type: String,
     val instance: String,
     val value: JsonElement,
+    val relative: Boolean = false,
 )
 
 data class ActionOutcome(

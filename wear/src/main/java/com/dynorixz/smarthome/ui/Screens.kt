@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -88,9 +89,15 @@ import com.dynorixz.smarthome.domain.Device
 import com.dynorixz.smarthome.domain.DeviceGroup
 import com.dynorixz.smarthome.domain.Scenario
 import com.dynorixz.smarthome.domain.SmartHome
+import com.dynorixz.smarthome.domain.isTelevision
+import com.dynorixz.smarthome.ui.apartment.ApartmentButton
+import com.dynorixz.smarthome.ui.apartment.ApartmentScreen
+import com.dynorixz.smarthome.ui.apartment.ApartmentViewModel
+import com.dynorixz.smarthome.ui.apartment.DemoApartmentScreen
 import com.dynorixz.smarthome.ui.device.DeviceUiState
 import com.dynorixz.smarthome.ui.device.DeviceViewModel
 import com.dynorixz.smarthome.ui.device.LightDeviceScreen
+import com.dynorixz.smarthome.ui.device.TvRemoteScreen
 import com.dynorixz.smarthome.ui.home.HomeUiState
 import com.dynorixz.smarthome.ui.home.HomeViewModel
 import com.dynorixz.smarthome.ui.home.galleryStatus
@@ -98,12 +105,15 @@ import com.dynorixz.smarthome.ui.home.GalleryHomeScreen
 import com.dynorixz.smarthome.ui.settings.SettingsScreen
 import com.dynorixz.smarthome.ui.settings.SettingsViewModel
 import com.dynorixz.smarthome.ui.settings.TileSettingsScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.abs
 
 private object Route {
     const val HOME = "home"
+    const val DEMO = "demo-apartment"
     const val ROOMS = "rooms"
     const val SCENARIOS = "scenarios"
     const val DEVICES = "devices"
@@ -187,7 +197,15 @@ fun DynorixzApp(
                     )
             },
         ) {
-            composable(Route.HOME) { HomeScreen(nav, hiltViewModel()) }
+            composable(Route.HOME) {
+                val options = settings.settings
+                if (options.homeStyle == HomeStylePreference.APARTMENT) {
+                    ApartmentHome(nav, hiltViewModel(), options.syncIntervalMinutes, options.showScenarios)
+                } else {
+                    HomeScreen(nav, hiltViewModel())
+                }
+            }
+            composable(Route.DEMO) { DemoApartmentScreen { nav.popBackStack() } }
             composable(Route.ROOMS) { RoomsScreen(nav, hiltViewModel()) }
             composable(Route.SCENARIOS) { ScenariosScreen(nav, hiltViewModel()) }
             composable(Route.DEVICES) { DevicesScreen(nav, hiltViewModel()) }
@@ -246,6 +264,38 @@ private fun NavButton(text: String, secondary: String? = null, onClick: () -> Un
         label = { Text(text) },
         secondaryLabel = secondary?.let { { Text(it) } },
         colors = ButtonDefaults.filledTonalButtonColors(),
+    )
+}
+
+@Composable
+private fun ApartmentHome(
+    nav: NavHostController,
+    model: ApartmentViewModel,
+    refreshIntervalMinutes: Int,
+    showScenarios: Boolean,
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, model, refreshIntervalMinutes) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (isActive) {
+                model.refresh()
+                delay(refreshIntervalMinutes * 60_000L)
+            }
+        }
+    }
+    ApartmentScreen(
+        state = state,
+        onRefresh = model::refresh,
+        onOpenDevice = { nav.navigate(Route.device(it)) },
+        onToggleSelection = model::toggleSelection,
+        onTurnOff = model::turnOff,
+        onSettings = { nav.navigate(Route.SETTINGS) },
+        homeActions = {
+            item(key = "plan-devices") { ApartmentButton("Все устройства") { nav.navigate(Route.DEVICES) } }
+            if (showScenarios) item(key = "plan-scenarios") { ApartmentButton("Сценарии") { nav.navigate(Route.SCENARIOS) } }
+            item(key = "plan-groups") { ApartmentButton("Группы устройств") { nav.navigate(Route.GROUPS) } }
+        },
     )
 }
 
@@ -902,7 +952,9 @@ private fun DeviceScreen(nav: NavHostController, viewModel: DeviceViewModel) {
             val hasLightControl = device.capabilities.any {
                 (it is Capability.Range && it.instance == "brightness") || it is Capability.ColorSetting
             }
-            if (isLight && hasLightControl) {
+            if (device.isTelevision()) {
+                TvRemoteScreen(current, viewModel::execute, viewModel::refresh)
+            } else if (isLight && hasLightControl) {
                 LightDeviceScreen(device, current.pendingInstance, current.error, viewModel::execute,
                     current.refreshing, viewModel::refresh)
             } else {

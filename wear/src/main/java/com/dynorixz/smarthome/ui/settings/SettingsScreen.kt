@@ -61,6 +61,7 @@ fun SettingsScreen(nav: NavHostController, viewModel: SettingsViewModel) {
                     viewModel.setHomeStyle(next)
                 }
             }
+            item { SettingButton("Демоквартира", "Попробовать свет и сценарии") { nav.navigate("demo-apartment") } }
             item {
                 SettingButton("Показывать комнаты", if (state.settings.showRooms) "Да" else "Нет") {
                     viewModel.setShowRooms(!state.settings.showRooms)
@@ -77,7 +78,7 @@ fun SettingsScreen(nav: NavHostController, viewModel: SettingsViewModel) {
                     viewModel.setSyncInterval(next)
                 }
             }
-            item { SettingButton("Плитки часов", "Умный дом · Свет · Датчики") { nav.navigate("tile_settings") } }
+            item { SettingButton("Плитки часов", "Дом · Свет · Датчики · ТВ") { nav.navigate("tile_settings") } }
             if (state.favorites.isNotEmpty()) {
                 item { Text("Порядок избранного", style = MaterialTheme.typography.titleSmall) }
                 itemsIndexed(state.favorites, key = { _, ref -> "order:${ref.kind}:${ref.id}" }) { index, ref ->
@@ -99,7 +100,7 @@ fun SettingsScreen(nav: NavHostController, viewModel: SettingsViewModel) {
                 }
             }
             item { Text("Ярлыки на циферблате: удерживайте циферблат → Изменить → выберите кружок → «Действие дома». Прибор или сценарий выбирается отдельно для каждого кружка.", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodySmall) }
-            item { Text("Плитки «Умный дом», «Свет» и «Датчики» добавляются в боковую ленту часов. Содержимое выбирается в разделе «Плитки часов».", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodySmall) }
+            item { Text("Плитки «Умный дом», «Свет», «Датчики» и «ТВ-пульт» добавляются в боковую ленту часов. Содержимое выбирается в разделе «Плитки часов».", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodySmall) }
             item {
                 Button(
                     onClick = viewModel::logout,
@@ -148,6 +149,7 @@ private fun HomeStylePreference.displayName(): String = when (this) {
     HomeStylePreference.LIST -> "Список"
     HomeStylePreference.DASHBOARD -> "Панель"
     HomeStylePreference.GALLERY -> "Галерея · фото устройств"
+    HomeStylePreference.APARTMENT -> "Живая квартира"
 }
 
 private fun FavoriteRef.name(home: SmartHome?): String = when (kind) {

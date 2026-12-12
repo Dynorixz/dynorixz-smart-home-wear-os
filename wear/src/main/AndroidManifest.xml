@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -74,6 +78,13 @@
         </service>
         <service android:name=".alice.AliceSessionService"
             android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <activity android:name=".alice.AliceActivationActivity" android:exported="false"
+            android:label="Запуск Алисы" android:theme="@style/AppTheme" />
+        <service android:name=".alice.activation.AliceActivationService" android:exported="false"
+            android:foregroundServiceType="microphone|specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled raise-to-talk gravity gesture for the selected voice assistant; stopped from its persistent notification" />
+        </service>
         <service android:name=".alice.AliceRecognitionService"
             android:exported="true" android:permission="android.permission.BIND_SPEECH_RECOGNITION">
             <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
@@ -214,6 +225,18 @@
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@drawable/tile_preview" />
+        </service>
+
+        <service
+            android:name=".tile.TvRemoteTileService"
+            android:description="@string/tv_tile_description"
+            android:exported="true"
+            android:label="@string/tv_tile_name"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data android:name="androidx.wear.tiles.PREVIEW" android:resource="@drawable/tv_tile_preview" />
         </service>
 
         <service

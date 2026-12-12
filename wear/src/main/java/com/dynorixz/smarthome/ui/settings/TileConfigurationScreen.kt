@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.*
 import com.dynorixz.smarthome.data.local.*
+import com.dynorixz.smarthome.domain.isTelevision
 import com.dynorixz.smarthome.ui.device.DevicePage
 import com.dynorixz.smarthome.ui.home.galleryStatus
 
@@ -24,7 +25,12 @@ import com.dynorixz.smarthome.ui.home.galleryStatus
 internal fun TileConfigurationScreen(state: SettingsUiState, initialKind: HomeTileKind, onChange: (HomeTileKind, List<FavoriteRef>) -> Unit) {
     var kindName by rememberSaveable(initialKind) { mutableStateOf(initialKind.name) }
     val kind = HomeTileKind.valueOf(kindName)
-    val stored = when (kind) { HomeTileKind.HOME -> state.tileFavorites; HomeTileKind.LIGHTS -> state.tileLights; HomeTileKind.SENSORS -> state.tileSensors }
+    val stored = when (kind) {
+        HomeTileKind.HOME -> state.tileFavorites
+        HomeTileKind.LIGHTS -> state.tileLights
+        HomeTileKind.SENSORS -> state.tileSensors
+        HomeTileKind.TV -> state.tileTv
+    }
     var selected by remember(kind) { mutableStateOf(stored) }
     LaunchedEffect(stored) { selected = stored }
     val choices = buildList {
@@ -32,6 +38,7 @@ internal fun TileConfigurationScreen(state: SettingsUiState, initialKind: HomeTi
             HomeTileKind.HOME -> true
             HomeTileKind.LIGHTS -> "light" in it.type.removePrefix("devices.types.")
             HomeTileKind.SENSORS -> it.properties.isNotEmpty() || "sensor" in it.type
+            HomeTileKind.TV -> it.isTelevision()
         } }.forEach { add(TileChoice(FavoriteRef(FavoriteKind.DEVICE, it.id), it.name, it.galleryStatus())) }
         if (kind == HomeTileKind.HOME) {
             state.home?.groups.orEmpty().forEach { add(TileChoice(FavoriteRef(FavoriteKind.GROUP, it.id), it.name, "Группа")) }
@@ -47,7 +54,7 @@ internal fun TileConfigurationScreen(state: SettingsUiState, initialKind: HomeTi
                     Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(16.dp))
                         .background(if (current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                         .clickable { kindName = option.name }.semantics { this.selected = current }.padding(4.dp), contentAlignment = Alignment.Center) {
-                        Text(when (option) { HomeTileKind.HOME -> "Дом"; HomeTileKind.LIGHTS -> "Свет"; HomeTileKind.SENSORS -> "Датчики" },
+                        Text(when (option) { HomeTileKind.HOME -> "Дом"; HomeTileKind.LIGHTS -> "Свет"; HomeTileKind.SENSORS -> "Датчики"; HomeTileKind.TV -> "ТВ" },
                             fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
                     }
                 }
@@ -63,10 +70,14 @@ internal fun TileConfigurationScreen(state: SettingsUiState, initialKind: HomeTi
             val index = selected.indexOf(choice.ref)
             val checked = index >= 0
             Button(onClick = {
-                val next = if (choice.ref in selected) selected - choice.ref else (selected + choice.ref).distinct().take(kind.limit)
+                val next = when {
+                    checked -> selected - choice.ref
+                    kind == HomeTileKind.TV -> listOf(choice.ref)
+                    else -> (selected + choice.ref).distinct().take(kind.limit)
+                }
                 selected = next
                 onChange(kind, next)
-            }, enabled = checked || selected.size < kind.limit, modifier = Modifier.fillMaxWidth().semantics { this.selected = checked },
+            }, enabled = kind == HomeTileKind.TV || checked || selected.size < kind.limit, modifier = Modifier.fillMaxWidth().semantics { this.selected = checked },
                 label = { Text(if (checked) "${index + 1}. ${choice.name}" else choice.name) },
                 secondaryLabel = { Text(if (checked) "На плитке · убрать" else choice.description) },
                 colors = if (checked) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors())

@@ -31,8 +31,8 @@ class AliceSettingsScreenTest {
         }
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Вернуть оба значка"))
         compose.onNodeWithText("Вернуть оба значка").assertIsDisplayed()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Кнопка часов"))
-        compose.onNodeWithText("Кнопка часов").assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Запуск Алисы"))
+        compose.onNodeWithText("Запуск Алисы").assertIsDisplayed()
     }
 
     @Test fun signedOutHomeCardOffersSignInWithoutPretendingAliceProfileIsConnected() {

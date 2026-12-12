@@ -6,6 +6,10 @@ import androidx.core.net.toUri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.dynorixz.smarthome.ui.apartment.DemoApartmentScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dynorixz.smarthome.data.local.SecureTokenStore
@@ -27,9 +31,14 @@ class MainActivity : ComponentActivity() {
         latestIntent = intent
         setContent {
             val tokenState by tokenStore.tokenState.collectAsStateWithLifecycle()
+            var demo by rememberSaveable { mutableStateOf(false) }
             when (tokenState) {
                 TokenState.Loading -> LoadingScreen()
-                TokenState.SignedOut -> AuthScreen(hiltViewModel<AuthViewModel>())
+                TokenState.SignedOut -> if (demo) {
+                    DemoApartmentScreen(onExit = { demo = false })
+                } else {
+                    AuthScreen(hiltViewModel<AuthViewModel>(), onDemo = { demo = true })
+                }
                 is TokenState.Authenticated -> DynorixzApp(
                     initialDeepLink = latestIntent?.data ?: latestIntent?.getStringExtra(EXTRA_TILE_URI)?.toUri(),
                     initialDestination = latestIntent?.getStringExtra(EXTRA_DESTINATION),

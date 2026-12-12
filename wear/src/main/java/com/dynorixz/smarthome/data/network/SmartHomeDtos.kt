@@ -1,5 +1,7 @@
 package com.dynorixz.smarthome.data.network
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -85,9 +87,11 @@ data class PropertyDto(
 )
 
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class CapabilityStateDto(
     val instance: String,
     val value: JsonElement = JsonPrimitive(""),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val relative: Boolean = false,
 )
 
 @Serializable

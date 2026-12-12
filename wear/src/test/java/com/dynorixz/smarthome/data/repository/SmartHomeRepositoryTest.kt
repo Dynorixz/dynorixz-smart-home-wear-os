@@ -16,6 +16,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import com.dynorixz.smarthome.domain.DeviceProperty
+import com.dynorixz.smarthome.domain.TelevisionControls
+import com.dynorixz.smarthome.domain.tvStep
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -74,6 +76,32 @@ class SmartHomeRepositoryTest {
         assertTrue(body.contains("\"id\":\"d1\""))
         assertTrue(body.contains("\"instance\":\"on\""))
         assertTrue(body.contains("\"value\":true"))
+        assertFalse(body.contains("\"relative\""))
+    }
+
+    @Test
+    fun `TV keeps write-only controls after a query and sends a relative volume step`() = runTest {
+        server.enqueue(ok(TV_HOME))
+        server.enqueue(ok(TV_DETAIL))
+        server.enqueue(ok("""{"status":"ok","devices":[{"id":"tv","capabilities":[{"type":"devices.capabilities.range","state":{"instance":"volume","action_result":{"status":"DONE"}}}]}]}"""))
+        server.enqueue(ok(TV_DETAIL))
+        val repository = repository(FakeDao())
+        repository.refreshHome()
+        val device = repository.refreshDevice("tv")
+        val controls = TelevisionControls(device)
+        assertEquals(true, controls.poweredOn)
+        assertEquals(false, controls.volume?.randomAccess)
+        assertNull(controls.volume?.value)
+        assertEquals(listOf("one", "two"), controls.inputs?.modes)
+        val action = checkNotNull(controls.volume?.tvStep(increase = false))
+        assertTrue(repository.executeDeviceAction(device.id, action).successful)
+        assertEquals("/v1.0/user/info", server.takeRequest().path)
+        assertEquals("/v1.0/devices/tv", server.takeRequest().path)
+        val request = server.takeRequest()
+        assertEquals("/v1.0/devices/actions", request.path)
+        assertTrue(request.body.readUtf8().contains(""""instance":"volume","value":-1.0,"relative":true"""))
+        assertEquals("/v1.0/devices/tv", server.takeRequest().path)
+        assertEquals(listOf("one", "two"), TelevisionControls(repository.observeHome().first()!!.devices.single()).inputs?.modes)
     }
 
     @Test
@@ -210,6 +238,8 @@ class SmartHomeRepositoryTest {
 
     private companion object {
         const val SENSOR_HOME = """{"status":"ok","devices":[{"id":"s1","name":"Климат","type":"devices.types.sensor.climate","capabilities":[],"properties":[{"type":"devices.properties.float","retrievable":true,"parameters":{"instance":"temperature","unit":"unit.temperature.celsius"},"state":{"instance":"temperature","value":25.0}}]}]}"""
+        const val TV_HOME = """{"status":"ok","devices":[{"id":"tv","name":"Телевизор","type":"devices.types.media_device.tv","capabilities":[{"type":"devices.capabilities.on_off"},{"type":"devices.capabilities.range","parameters":{"instance":"volume","random_access":false}},{"type":"devices.capabilities.mode","parameters":{"instance":"input_source","modes":[{"value":"one"},{"value":"two"}]}}]}]}"""
+        const val TV_DETAIL = """{"status":"ok","id":"tv","capabilities":[{"type":"devices.capabilities.on_off","state":{"instance":"on","value":true}}]}"""
         const val USER_INFO = """{"status":"ok","request_id":"r1","rooms":[],"groups":[],"scenarios":[],"households":[],"devices":[{"id":"d1","name":"Лампа","type":"devices.types.light","capabilities":[{"type":"devices.capabilities.on_off","retrievable":true,"state":{"instance":"on","value":false}}],"properties":[]}]}"""
         const val DEVICE_INFO = """{"status":"ok","request_id":"r3","id":"d1","name":"Лампа","type":"devices.types.light","capabilities":[{"type":"devices.capabilities.on_off","retrievable":true,"state":{"instance":"on","value":true}}],"properties":[]}"""
         const val ACTION_RESULT = """{"status":"ok","request_id":"r2","devices":[{"id":"d1","capabilities":[{"type":"devices.capabilities.on_off","state":{"instance":"on","action_result":{"status":"DONE"}}}]}]}"""

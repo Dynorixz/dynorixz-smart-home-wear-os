@@ -21,9 +21,12 @@ private const val FOREGROUND = 0xFFE3E7E5.toInt()
 private const val MUTED = 0xFFBEC9C5.toInt()
 private const val AMBER = 0xFFFFCF88.toInt()
 private const val ALERT = 0xFFFFA79E.toInt()
+private const val TV_ACCENT = 0xFFB7A8FF.toInt()
+private const val TV_SURFACE = 0xFF232033.toInt()
 
-internal fun MaterialScope.homeTileLayout(model: HomeTileModel): LayoutElement {
+internal fun MaterialScope.homeTileLayout(model: HomeTileModel, tvTicket: String? = null): LayoutElement {
     val width = deviceConfiguration.screenWidthDp.toFloat().coerceAtLeast(160f)
+    if (model.kind == HomeTileKind.TV) return tvTileLayout(model, width, tvTicket)
     val content = Column.Builder().setWidth(expand()).setHeight(expand()).setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
         .setModifiers(Modifiers.Builder().setPadding(padding(12f, 20f, 12f, 22f)).build())
         .addContent(Row.Builder().setWidth(dp(width * .72f)).setHeight(dp(44f)).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
@@ -60,6 +63,58 @@ internal fun MaterialScope.homeTileLayout(model: HomeTileModel): LayoutElement {
     return Box.Builder().setWidth(expand()).setHeight(expand())
         .setModifiers(Modifiers.Builder().setBackground(Background.Builder().setColor(argb(BACKGROUND)).build()).build())
         .addContent(content.build()).build()
+}
+
+private fun MaterialScope.tvTileLayout(model: HomeTileModel, width: Float, ticket: String?): LayoutElement {
+    val item = model.items.singleOrNull()
+    val column = Column.Builder().setWidth(expand()).setHeight(wrap()).setHorizontalAlignment(HORIZONTAL_ALIGN_CENTER)
+        .addContent(label(model.title, 13f, TV_ACCENT, center = true, bold = true))
+        .addContent(vSpace(4f))
+    if (item == null) {
+        column.addContent(Box.Builder().setWidth(dp(width * .78f)).setHeight(dp(88f))
+            .setModifiers(cardModifiers(TV_SURFACE, TV_ACCENT, tileSettings(model.kind), "Настроить ТВ-пульт", 24f, 10f))
+            .addContent(label(if (model.hasHome) "Выбрать телевизор" else "Войдите в Home", 14f, FOREGROUND, center = true, lines = 2))
+            .build())
+    } else {
+        column.addContent(Row.Builder().setWidth(dp(width * .86f)).setHeight(dp(49f)).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+            .addContent(Box.Builder().setWidth(expand()).setHeight(expand())
+                .setModifiers(cardModifiers(TV_SURFACE, TV_ACCENT, itemClick(item), "${item.title}. Открыть пульт", 22f, 8f))
+                .addContent(Row.Builder().setWidth(expand()).setHeight(expand()).setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+                    .addContent(art(item.image, 30f)).addContent(hSpace(5f))
+                    .addContent(Column.Builder().setWidth(expand()).setHeight(wrap()).setHorizontalAlignment(HORIZONTAL_ALIGN_START)
+                        .addContent(label(item.title, 11f, FOREGROUND, bold = true, lines = 2))
+                        .addContent(label(item.status, 9f, if (item.alert) ALERT else TV_ACCENT)).build()).build()).build())
+            .addContent(hSpace(5f))
+            .addContent(Box.Builder().setWidth(dp(48f)).setHeight(dp(48f))
+                .setModifiers(cardModifiers(SURFACE, TV_ACCENT, tileSettings(model.kind), "Выбрать телевизор для плитки", 24f))
+                .addContent(art(R.drawable.ic_tile_settings, 19f)).build())
+            .build())
+        if (ticket != null) {
+            item.tvCommands.chunked(2).forEachIndexed { index, commands ->
+                column.addContent(vSpace(4f))
+                column.addContent(Row.Builder().setWidth(dp(width * if (index == 0) .72f else .62f)).setHeight(dp(48f))
+                    .setVerticalAlignment(VERTICAL_ALIGN_CENTER)
+                    .apply {
+                        commands.forEachIndexed { index, command ->
+                            if (index > 0) addContent(hSpace(6f))
+                            val click = clickableFor("tv:$ticket:${command.name}", LoadAction.Builder().build())
+                            val symbol = command.icon?.let { art(it, 23f) }
+                                ?: label(command.glyph, 23f, TV_ACCENT, center = true, bold = true)
+                            addContent(Box.Builder().setWidth(weight(1f)).setHeight(expand())
+                                .setModifiers(cardModifiers(TV_SURFACE, TV_ACCENT, click, command.label, 24f))
+                                .addContent(symbol).build())
+                        }
+                    }.build())
+            }
+        }
+        model.tvFeedback?.let {
+            column.addContent(vSpace(3f)).addContent(Box.Builder().setWidth(dp(width * .64f)).setHeight(wrap())
+                .addContent(label(it, 9f, MUTED, center = true)).build())
+        }
+    }
+    return Box.Builder().setWidth(expand()).setHeight(expand())
+        .setModifiers(Modifiers.Builder().setBackground(Background.Builder().setColor(argb(BACKGROUND)).build()).build())
+        .addContent(column.build()).build()
 }
 
 private fun MaterialScope.actionCard(item: HomeTileItem, height: ContainerDimension, mini: Boolean, large: Boolean = false): LayoutElement {
@@ -103,6 +158,7 @@ private fun MaterialScope.emptyCard(model: HomeTileModel): LayoutElement = Box.B
         .addContent(label(if (model.hasHome) "＋" else "⌂", 28f, MINT, center = true)).addContent(vSpace(6f))
         .addContent(label(if (!model.hasHome) "Войдите в Home" else when (model.kind) {
             HomeTileKind.HOME -> "Выберите действия"; HomeTileKind.LIGHTS -> "Добавьте лампы"; HomeTileKind.SENSORS -> "Выберите датчики"
+            HomeTileKind.TV -> "Выберите телевизор"
         }, 13f, FOREGROUND, center = true, lines = 2)).build()).build()
 
 private fun MaterialScope.art(drawable: Int, size: Float): LayoutElement = protoLayoutScope.basicImage(

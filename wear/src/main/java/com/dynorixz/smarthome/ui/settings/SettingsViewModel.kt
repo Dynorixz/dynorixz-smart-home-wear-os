@@ -19,6 +19,7 @@ import com.dynorixz.smarthome.domain.SmartHomeRepository
 import com.dynorixz.smarthome.tile.SmartHomeTileService
 import com.dynorixz.smarthome.tile.LightsTileService
 import com.dynorixz.smarthome.tile.SensorsTileService
+import com.dynorixz.smarthome.tile.TvRemoteTileService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -36,6 +37,7 @@ data class SettingsUiState(
     val home: SmartHome? = null,
     val tileLights: List<FavoriteRef> = emptyList(),
     val tileSensors: List<FavoriteRef> = emptyList(),
+    val tileTv: List<FavoriteRef> = emptyList(),
 )
 
 @HiltViewModel
@@ -53,7 +55,7 @@ class SettingsViewModel @Inject constructor(
         smartHomeRepository.observeHome(),
     ) { settings, favorites, tile, complication, home ->
         SettingsUiState(settings, favorites, tile[HomeTileKind.HOME].orEmpty(), complication, home,
-            tile[HomeTileKind.LIGHTS].orEmpty(), tile[HomeTileKind.SENSORS].orEmpty())
+            tile[HomeTileKind.LIGHTS].orEmpty(), tile[HomeTileKind.SENSORS].orEmpty(), tile[HomeTileKind.TV].orEmpty())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setDynamicColor(value: Boolean) = update { copy(dynamicColor = value) }
@@ -72,6 +74,7 @@ class SettingsViewModel @Inject constructor(
             updater.requestUpdate(SmartHomeTileService::class.java)
             updater.requestUpdate(LightsTileService::class.java)
             updater.requestUpdate(SensorsTileService::class.java)
+            updater.requestUpdate(TvRemoteTileService::class.java)
         }
     }
 

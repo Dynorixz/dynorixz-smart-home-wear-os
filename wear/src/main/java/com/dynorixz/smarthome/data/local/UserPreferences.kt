@@ -21,8 +21,8 @@ private val Context.userPreferences by preferencesDataStore("user_preferences")
 enum class FavoriteKind { DEVICE, GROUP, SCENARIO }
 data class FavoriteRef(val kind: FavoriteKind, val id: String)
 enum class ThemePreference { SYSTEM, LIGHT, DARK }
-enum class HomeStylePreference { LIST, DASHBOARD, GALLERY }
-enum class HomeTileKind(val limit: Int) { HOME(3), LIGHTS(3), SENSORS(2) }
+enum class HomeStylePreference { LIST, DASHBOARD, GALLERY, APARTMENT }
+enum class HomeTileKind(val limit: Int) { HOME(3), LIGHTS(3), SENSORS(2), TV(1) }
 
 data class AppSettings(
     val dynamicColor: Boolean = true,

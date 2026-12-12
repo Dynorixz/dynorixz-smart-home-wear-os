@@ -30,6 +30,7 @@ import com.dynorixz.smarthome.domain.Device
 import com.dynorixz.smarthome.domain.DeviceGroup
 import com.dynorixz.smarthome.domain.SmartHome
 import com.dynorixz.smarthome.domain.SmartHomeRepository
+import com.dynorixz.smarthome.domain.isTelevisionType
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.delay
@@ -88,13 +89,21 @@ class SmartHomeRepositoryImpl @Inject constructor(
             val raw = api.getDevice(deviceId)
             val response = raw.toDeviceInfoResponse()
             if (response.status != "ok" || response.id != deviceId) throw AppException(AppError.InvalidResponse(response.requestId))
+            val capabilities = if (raw["capabilities"] is JsonArray) {
+                val reported = response.capabilities.map { it.withDescriptor(oldDto.capabilities) }
+                if (response.type.ifBlank { oldDto.type }.isTelevisionType()) {
+                    // Status responses may omit write-only IR commands listed in user/info.
+                    val reportedKeys = reported.map { it.type to it.instanceKey() }.toSet()
+                    reported + oldDto.capabilities.filter { (it.type to it.instanceKey()) !in reportedKeys }
+                } else reported
+            } else oldDto.capabilities
             val replacement = oldDto.copy(
                 name = response.name.ifBlank { oldDto.name },
                 type = response.type.ifBlank { oldDto.type },
                 householdId = response.householdId.ifBlank { oldDto.householdId },
                 room = response.room ?: oldDto.room,
                 groups = response.groups.ifEmpty { oldDto.groups },
-                capabilities = if (raw["capabilities"] is JsonArray) response.capabilities.map { it.withDescriptor(oldDto.capabilities) } else oldDto.capabilities,
+                capabilities = capabilities,
                 properties = if (raw["properties"] is JsonArray) response.properties.map { it.withDescriptor(oldDto.properties) } else oldDto.properties,
                 errorCode = response.errorCode,
                 state = response.state ?: oldDto.state,
@@ -188,7 +197,7 @@ class SmartHomeRepositoryImpl @Inject constructor(
         throw mapped
     }
 
-    private fun CapabilityAction.toDto() = CapabilityActionDto(type, CapabilityStateDto(instance, value))
+    private fun CapabilityAction.toDto() = CapabilityActionDto(type, CapabilityStateDto(instance, value, relative))
 
     private fun ActionResponse.toOutcome(): ActionOutcome {
         val failures = devices.flatMap { device ->
@@ -220,6 +229,11 @@ class SmartHomeRepositoryImpl @Inject constructor(
         val OFFLINE_CODES = setOf("DEVICE_UNREACHABLE", "DEVICE_OFFLINE", "TIMEOUT")
     }
 }
+
+private fun CapabilityDto.instanceKey() =
+    if (type == Capability.COLOR_SETTING) null
+    else state?.instance ?: (parameters["instance"] as? JsonPrimitive)?.contentOrNull
+        ?: "on".takeIf { type == Capability.ON_OFF }
 
 private fun CapabilityDto.withDescriptor(previous: List<CapabilityDto>): CapabilityDto {
     if (parameters.isNotEmpty()) return this

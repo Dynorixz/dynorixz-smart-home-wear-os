@@ -162,14 +162,14 @@ internal class AliceVoiceClient(
                 }
                 socket = client.newWebSocket(Request.Builder().url(endpoint)
                     .header("Origin", "https://alice.yandex.ru")
-                    .header("User-Agent", "DynorixzSmartHome/1.10.1 (Wear OS; native)").build(), listener)
+                    .header("User-Agent", "DynorixzSmartHome/1.12.0 (Wear OS; native)").build(), listener)
                 continuation.invokeOnCancellation { socket.cancel() }
             }
         }
 
     private fun request(text: String, voice: Boolean): JsonObject = buildJsonObject {
         putJsonObject("application") {
-            put("app_id", APP_ID); put("app_version", "1.10.1"); put("platform", "android")
+            put("app_id", APP_ID); put("app_version", "1.12.0"); put("platform", "android")
             put("os_version", "Wear OS"); put("uuid", deviceId); put("device_id", deviceId)
             put("lang", "ru-RU"); put("timezone", java.util.TimeZone.getDefault().id)
             put("timestamp", (System.currentTimeMillis() / 1000).toString())

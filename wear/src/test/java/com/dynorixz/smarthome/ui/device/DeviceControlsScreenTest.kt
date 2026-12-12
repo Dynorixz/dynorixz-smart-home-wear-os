@@ -35,6 +35,24 @@ import org.robolectric.annotation.GraphicsMode
 class DeviceControlsScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun tvRemoteUsesRelativeCommandsWithoutInventingAVolumeReading() {
+        val sent = mutableListOf<CapabilityAction>()
+        show {
+            TvRemoteScreen(DeviceUiState.Content(televisionFixture(relativeVolume = true)), { action, _ -> sent += action }, {})
+        }
+        compose.onNodeWithText("Громкость").assertExists()
+        compose.onNodeWithText("—").assertExists()
+        compose.onNodeWithContentDescription("Громче").performClick()
+        compose.onNodeWithContentDescription("Тише").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(1.0, -1.0), sent.map { it.value.jsonPrimitive.double })
+            assertTrue(sent.all { it.relative && it.instance == "volume" })
+        }
+    }
+    @Test fun renderTvRemote() = render("tv-remote") {
+        TvRemoteScreen(DeviceUiState.Content(televisionFixture()), { _, _ -> }, {})
+    }
+
     @Test fun thermometerPlusUsesHalfDegreeStep() {
         val values = mutableListOf<Double>()
         show { DeviceCapabilityPanel(thermostat(), false) { action, _ -> values += action.value.jsonPrimitive.double } }
@@ -133,3 +151,15 @@ class DeviceControlsScreenTest {
         DeviceProperty.FloatValue("battery_level", "unit.percent", 100.0, true, true, null),
     )).copy(id = "motion", type = "devices.types.sensor.motion")
 }
+
+internal fun televisionFixture(relativeVolume: Boolean = false) = sensorFixture().copy(
+    id = "tv", type = "devices.types.media_device.tv", name = "ТВ в гостиной", properties = emptyList(),
+    capabilities = listOf(
+        Capability.OnOff("on", true, true, JsonPrimitive(true), null),
+        Capability.Toggle("mute", true, true, JsonPrimitive(false), null),
+        Capability.Range("volume", "unit.percent", !relativeVolume, ValueRange(0.0, 100.0, 1.0),
+            !relativeVolume, true, if (relativeVolume) null else JsonPrimitive(24), null),
+        Capability.Range("channel", null, true, ValueRange(1.0, 999.0, 1.0), true, true, JsonPrimitive(2), null),
+        Capability.Mode("input_source", listOf("one", "hdmi_2"), true, true, JsonPrimitive("one"), null),
+    ),
+)

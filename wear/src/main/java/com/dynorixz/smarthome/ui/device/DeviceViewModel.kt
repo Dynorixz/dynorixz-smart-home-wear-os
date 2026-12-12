@@ -43,6 +43,7 @@ class DeviceViewModel @Inject constructor(
     private var commandJob: Job? = null
     private val stagedCommands = linkedMapOf<String, PendingCommand>()
     private val readyCommands = linkedMapOf<String, PendingCommand>()
+    private var relativeCommandSequence = 0L
     private var reconciledDevice: Device? = null
     private var confirmedDevice: Device? = null
     private var refreshJob: Job? = null
@@ -100,6 +101,14 @@ class DeviceViewModel @Inject constructor(
 
     fun execute(action: CapabilityAction, debounceMillis: Long = 0) {
         val content = _state.value as? DeviceUiState.Content ?: return
+        if (action.relative) {
+            if (readyCommands.size >= 4) return
+            errorFromRefresh = false
+            _state.value = content.copy(pendingInstance = action.instance, error = null)
+            readyCommands["${action.key}:${relativeCommandSequence++}"] = PendingCommand(action, content.device)
+            drainCommands()
+            return
+        }
         errorFromRefresh = false
         val original = content.device
         val optimistic = original.copy(
@@ -143,7 +152,9 @@ class DeviceViewModel @Inject constructor(
                     commandJob = null
                     return@launch
                 }
-                confirmedDevice = reconciledDevice ?: pending.optimistic
+                confirmedDevice = reconciledDevice ?: if (pending.action.relative) {
+                    confirmedDevice ?: pending.optimistic
+                } else pending.optimistic
                 reconciledDevice = null
                 surfaceUpdater.requestAll()
             }
